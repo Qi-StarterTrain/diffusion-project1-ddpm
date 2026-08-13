@@ -16,7 +16,9 @@ DDPM Noise Schedule 模块
     sqrt_alpha_bar_t = schedule.sqrt_alpha_bar[t]
 """
 
+import inspect
 import math
+
 import torch
 import torch.nn as nn
 
@@ -99,12 +101,23 @@ class DDPMSchedule(nn.Module):
         self.T = T
 
         # 1. 选择 schedule
+        #    注意：linear 和 cosine 的超参不同（beta_start/beta_end vs s），
+        #    而 config 的 diffusion 段是同一份。这里按 schedule 各取所需，
+        #    否则 beta_schedule 改成 cosine 时会因为多余的 beta_start/beta_end 报 TypeError。
         if beta_schedule == 'linear':
-            betas = linear_beta_schedule(T, **kwargs)
+            fn = linear_beta_schedule
         elif beta_schedule == 'cosine':
-            betas = cosine_beta_schedule(T, **kwargs)
+            fn = cosine_beta_schedule
         else:
             raise ValueError(f"Unknown schedule: {beta_schedule}")
+
+        accepted = set(inspect.signature(fn).parameters) - {'T'}
+        used = {k: v for k, v in kwargs.items() if k in accepted}
+        ignored = sorted(set(kwargs) - accepted)
+        if ignored:
+            print(f"[schedule] beta_schedule='{beta_schedule}' 用不到这些参数，已忽略："
+                  f"{', '.join(ignored)}（它接受：{', '.join(sorted(accepted)) or '无'}）")
+        betas = fn(T, **used)
 
         # 2. 计算所有 derived 量
         alphas = 1.0 - betas

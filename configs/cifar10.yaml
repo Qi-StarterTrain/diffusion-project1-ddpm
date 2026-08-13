@@ -31,8 +31,10 @@ model:
 diffusion:
   T: 1000
   beta_schedule: linear       # 挑战档可改为 cosine
-  beta_start: 0.0001
-  beta_end: 0.02
+  beta_start: 0.0001          # 只对 linear 生效
+  beta_end: 0.02              # 只对 linear 生效
+  # s: 0.008                  # 只对 cosine 生效；改用 cosine 时取消注释调它
+  # 注：换成 cosine 后 beta_start / beta_end 会被自动忽略（终端会有提示），不必删掉
 
 # ─────────── Optimizer ───────────
 optimizer:
